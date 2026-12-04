@@ -25,4 +25,12 @@ export class GuestsRepository {
     async deleteById(id: number): Promise<void> {
         await this.repository.delete(id);
     }
+
+  async isPhoneExists(phone: string): Promise<boolean> {
+    return await this.repository.existsBy({ phone });
+  }
+
+  async isEmailExists(email: string): Promise<boolean> {
+    return await this.repository.existsBy({ email });
+  }
 }

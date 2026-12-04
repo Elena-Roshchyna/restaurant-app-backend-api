@@ -25,5 +25,9 @@ export class DishesRepository {
     async deleteById(id: number): Promise<void> {
         await this.repository.delete(id);
     }
+
+    async isNameExists(name: string): Promise<boolean> {
+    return await this.repository.existsBy({ name });
+  }
 }
 

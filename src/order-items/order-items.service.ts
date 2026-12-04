@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OrderItemsRepository } from './order-items.repository.js';
 import { OrderItemsMapper } from './dto/order-items.mapper.js';
 import { OrdersService } from '../orders/orders.service.js';
@@ -6,6 +6,7 @@ import { DishesService } from '../dishes/dishes.service.js';
 import { OrderItem } from './order-item.entity.js';
 import { OrderItemDto } from './dto/order-item.dto.js';
 import { OrderItemSaveDto } from './dto/order-item.save-dto.js';
+import { EntityNotFoundException } from '../exceptions/entity-not-found.exception.js';
 
 @Injectable()
 export class OrderItemsService {
@@ -23,20 +24,25 @@ export class OrderItemsService {
 
   async findById(id: number): Promise<OrderItemDto> {
     const item: OrderItem | null = await this.repository.findById(id);
+
     if (!item) {
-      throw new NotFoundException(`Order item with id ${id} not found`);
+      throw new EntityNotFoundException('Order item', id);
     }
+
     return this.mapper.mapEntityToDto(item);
   }
 
   async create(saveDto: OrderItemSaveDto): Promise<OrderItemDto> {
     const entity: OrderItem = this.mapper.mapDtoToEntity(saveDto);
-    entity.order = await this.ordersService.findEntityById(saveDto.orderId);
-    entity.dish = await this.dishesService.findEntityById(saveDto.dishId);
+    // Сначала заказ (есть ли он и открыт ли), потом блюдо (есть ли и доступно ли)
+    entity.order = await this.ordersService.findOpenEntityById(saveDto.orderId);
+    entity.dish = await this.dishesService.findAvailableEntityById(
+      saveDto.dishId,
+    );
     entity.unitPrice = entity.dish.price; // цена блюда на момент заказа
+
     const saved: OrderItem = await this.repository.save(entity);
     return this.mapper.mapEntityToDto(saved);
   }
 }
-
 
